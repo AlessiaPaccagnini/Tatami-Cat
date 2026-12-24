@@ -13,3 +13,5 @@ A Tatami logic puzzle played with animals instead of numbers. One page, no insta
 Open the link on the phone, then:
 - iPhone (Safari): Share → Add to Home Screen.
 - Android (Chrome): menu → Add to Home screen (or Install app).
+
+Play it: https://alessiapaccagnini.github.io/Tatami-Cat/
