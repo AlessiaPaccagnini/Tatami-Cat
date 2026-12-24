@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tatami Cats</title>
+<meta name="claude:search" content="Tatami Cats is a Tatami logic puzzle game played with animals instead of numbers. You tap a square and place a cat, fox, panda or frog so that every mat, row and column follows the rules. It has three levels (Kitten, Cat, Tiger), hints, checking and endless new puzzles, drawn in matcha green and straw with a small cat mascot. Similar to sudoku and other Japanese grid puzzles.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#cfd6a4">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tatami Cats">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow phone column; the board is the hero, controls sit under the thumb. */
+:root{--paper:#f3f1e4;--mat:#e3e6c4;--given:#cfd6a4;--ink:#2f3a2a;--soft:#5d6a55;--line:#a9b48a;--accent:#b4472f;--card:#fbfaf2;--bad:#c22a2a;
+--t1:#f6c9a8;--t2:#f3b089;--t3:#d9dde0;--t4:#b9dba0;--display:"Fredoka","Trebuchet MS",sans-serif;--body:"Nunito","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--paper:#1c211a;--mat:#2c3526;--given:#3d4a33;--ink:#e9eddc;--soft:#aab59c;--line:#56634a;--accent:#f08a6c;--card:#252c21;--bad:#ff7b6b;--t1:#6b4a34;--t2:#75452c;--t3:#4a5258;--t4:#3f5c30}}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#1c211a;--mat:#2c3526;--given:#3d4a33;--ink:#e9eddc;--soft:#aab59c;--line:#56634a;--accent:#f08a6c;--card:#252c21;--bad:#ff7b6b;--t1:#6b4a34;--t2:#75452c;--t3:#4a5258;--t4:#3f5c30}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+main{max-width:500px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;gap:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;align-items:center;gap:12px}
+.top svg{width:58px;height:58px;flex:none}
+h1{font-family:var(--display);font-weight:600;font-size:30px;line-height:1.05;margin:0;text-wrap:balance}
+.tag{margin:2px 0 0;color:var(--soft);font-size:15px}
+</style>
+<header class="top">
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M10 26 L8 6 L26 16 Z M54 26 L56 6 L38 16 Z" fill="#4b4453"/>
+    <path d="M13 20 L12 11 L21 16 Z M51 20 L52 11 L43 16 Z" fill="#f2a7a0"/>
+    <ellipse cx="32" cy="36" rx="24" ry="21" fill="#4b4453"/>
+    <ellipse cx="32" cy="44" rx="11" ry="9" fill="#f7f3ea"/>
+    <ellipse cx="22" cy="33" rx="3.4" ry="4.4" fill="#d8e36a"/><ellipse cx="42" cy="33" rx="3.4" ry="4.4" fill="#d8e36a"/>
+    <ellipse cx="22" cy="33" rx="1.2" ry="3.6" fill="#1d1a21"/><ellipse cx="42" cy="33" rx="1.2" ry="3.6" fill="#1d1a21"/>
+    <path d="M29 40 h6 l-3 3.4 Z" fill="#f2a7a0"/>
+    <path d="M32 43.4 v2.6 M32 46 q-3 3 -6 0 M32 46 q3 3 6 0" fill="none" stroke="#4b4453" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M6 40 h10 M6 46 l10 -2 M58 40 h-10 M58 46 l-10 -2" stroke="#f7f3ea" stroke-width="1.2" stroke-linecap="round"/>
+  </svg>
+  <div>
+    <h1>Tatami Cats</h1>
+    <p class="tag">Seat every animal on its mat. No squabbling neighbours.</p>
+  </div>
+</header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.seg{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:7px 14px;font-weight:700;font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.status{font-weight:700;color:var(--soft);font-size:15px;min-height:1.4em}
+</style>
+<div class="bar">
+  <div class="seg" role="group" aria-label="Level">
+    <button id="lv-kitten" data-level="kitten" aria-pressed="true">Kitten</button>
+    <button id="lv-cat" data-level="cat" aria-pressed="false">Cat</button>
+    <button id="lv-tiger" data-level="tiger" aria-pressed="false">Tiger</button>
+  </div>
+  <div class="seg" role="group" aria-label="Pieces">
+    <button id="md-animals" data-mode="animals" aria-pressed="true">Animals</button>
+    <button id="md-numbers" data-mode="numbers" aria-pressed="false">1 2 3</button>
+  </div>
+</div>
+
+<style>
+.board{--n:6;display:grid;grid-template-columns:repeat(var(--n),1fr);width:min(100%,460px);margin:0 auto;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--mat);min-height:200px}
+.cell{aspect-ratio:1;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--mat);padding:0;display:grid;place-items:center;
+  font-size:calc(min(88vw,440px)/var(--n)*.58);line-height:1;font-family:var(--display);font-weight:600;position:relative}
+.cell.er{border-right:3px solid var(--ink)}.cell.eb{border-bottom:3px solid var(--ink)}
+.cell.lastc{border-right:0}.cell.lastr{border-bottom:0}
+.cell.given{background:var(--given);cursor:default}
+.cell.sel::after{content:"";position:absolute;inset:2px;border:3px solid var(--accent);border-radius:6px}
+.cell.clash::before,.cell.wrong::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 5px,var(--bad) 5px 7px);opacity:.45}
+.cell span{position:relative}
+.num .cell span{display:grid;place-items:center;width:72%;height:72%;border-radius:50%;font-size:.8em}
+.num .v1 span{background:var(--t1)}.num .v2 span{background:var(--t2)}.num .v3 span{background:var(--t3)}.num .v4 span{background:var(--t4)}
+</style>
+<div id="board" class="board" role="grid" aria-label="Tatami puzzle board"></div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+
+<style>
+.pal{display:flex;gap:8px;justify-content:center}
+.pal button{flex:1;max-width:76px;aspect-ratio:1;border:2px solid var(--ink);border-radius:14px;background:var(--card);font-size:30px;line-height:1;font-family:var(--display);font-weight:600;box-shadow:0 3px 0 var(--ink)}
+.pal button:active{transform:translateY(3px);box-shadow:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1;min-width:96px;border:2px solid var(--ink);border-radius:999px;background:var(--card);padding:10px 12px;font-weight:700}
+.acts .main{background:var(--accent);border-color:var(--accent);color:#fff}
+</style>
+<div id="pal" class="pal" aria-label="Pieces to place"></div>
+<div class="acts">
+  <button id="hint">Hint</button>
+  <button id="check">Check</button>
+  <button id="restart">Start over</button>
+  <button id="new" class="main">New puzzle</button>
+</div>
+
+<style>
+.rules{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:12px 16px}
+.rules h2{font-family:var(--display);font-size:18px;margin:0 0 6px}
+.rules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.rules p{margin:8px 0 0;color:var(--soft);font-size:14px}
+</style>
+<section class="rules">
+  <h2>How to play</h2>
+  <ol>
+    <li>Each mat (the thick outlines) holds every animal exactly once.</li>
+    <li>Every row and every column holds each animal exactly twice.</li>
+    <li>Two of the same animal never touch side by side or one above the other.</li>
+  </ol>
+  <p>Tap a square, then tap an animal. Striped squares are breaking a rule. <span id="tally"></span></p>
+</section>
+
+</main>
+<script>
+/*core*/
+const ANIMALS=['🐱','🦊','🐼','🐸'];
+const LEVELS={kitten:{N:6,k:3,keep:.5},cat:{N:6,k:3,keep:.3},tiger:{N:8,k:4,keep:.42}};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+// Cover the N x N floor with straight mats of length k, laid across or down at random.
+function tile(N,k){
+  const g=new Array(N*N).fill(-1);let id=0;
+  (function rec(){
+    const i=g.indexOf(-1);if(i<0)return true;
+    const r=Math.floor(i/N),c=i%N;
+    for(const o of shuffle(['h','v'])){
+      const cells=[];let fits=true;
+      for(let j=0;j<k;j++){const rr=r+(o==='v'?j:0),cc=c+(o==='h'?j:0);
+        if(rr>=N||cc>=N||g[rr*N+cc]!==-1){fits=false;break}cells.push(rr*N+cc)}
+      if(!fits)continue;
+      cells.forEach(x=>g[x]=id);id++;
+      if(rec())return true;
+      id--;cells.forEach(x=>g[x]=-1);
+    }
+    return false;
+  })();
+  return g;
+}
+
+// May piece x go on square i, given everything else on board v?
+function allowed(N,k,reg,v,i,x){
+  const r=Math.floor(i/N),c=i%N,q=N/k;
+  if(c>0&&v[i-1]===x)return false;if(c<N-1&&v[i+1]===x)return false;
+  if(r>0&&v[i-N]===x)return false;if(r<N-1&&v[i+N]===x)return false;
+  let rc=0,cc=0;
+  for(let j=0;j<N;j++){if(j!==c&&v[r*N+j]===x)rc++;if(j!==r&&v[j*N+c]===x)cc++}
+  if(rc>=q||cc>=q)return false;
+  for(let j=0;j<N*N;j++)if(j!==i&&reg[j]===reg[i]&&v[j]===x)return false;
+  return true;
+}
+
+// Count solutions up to `limit`, always filling the most constrained square first.
+function solve(N,k,reg,start,limit,random){
+  const v=start.slice();let found=0,first=null,nodes=0,gaveUp=false;
+  (function rec(){
+    if(++nodes>120000){gaveUp=true;return}
+    let best=-1,bestC=null;
+    for(let i=0;i<N*N;i++){if(v[i])continue;
+      const c=[];for(let x=1;x<=k;x++)if(allowed(N,k,reg,v,i,x))c.push(x);
+      if(!c.length)return;
+      if(best<0||c.length<bestC.length){best=i;bestC=c;if(c.length===1)break}}
+    if(best<0){found++;if(!first)first=v.slice();return}
+    if(random)shuffle(bestC);
+    for(const x of bestC){v[best]=x;rec();v[best]=0;if(found>=limit||gaveUp)return}
+  })();
+  return {count:gaveUp?-1:found,first};
+}
+
+function makePuzzle(level){
+  const {N,k,keep}=LEVELS[level];
+  for(;;){
+    const reg=tile(N,k);
+    const s=solve(N,k,reg,new Array(N*N).fill(0),1,true);
+    if(s.count!==1)continue;
+    const sol=s.first,clues=sol.slice();let left=N*N;const target=Math.round(N*N*keep);
+    for(const i of shuffle([...Array(N*N).keys()])){
+      if(left<=target)break;
+      const was=clues[i];clues[i]=0;
+      if(solve(N,k,reg,clues,2,false).count===1)left--;else clues[i]=was;
+    }
+    return {level,N,k,reg,sol,given:clues.map(x=>x>0),val:clues.slice()};
+  }
+}
+function clashes(g){const out=[];
+  for(let i=0;i<g.N*g.N;i++)out.push(g.val[i]>0&&!allowed(g.N,g.k,g.reg,g.val,i,g.val[i]));
+  return out}
+/*endcore*/
+
+const KEY='tatami-cats-v1',$=id=>document.getElementById(id);
+let g=null,mode='animals',sel=-1,wrong=new Set(),solved=0;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({g,mode,solved}))}catch(e){}}
+function piece(x){return mode==='animals'?ANIMALS[x-1]:String(x)}
+
+function draw(){
+  const b=$('board'),{N,reg,val,given}=g,bad=clashes(g);
+  b.style.setProperty('--n',N);b.classList.toggle('num',mode==='numbers');
+  let h='';
+  for(let i=0;i<N*N;i++){
+    const r=Math.floor(i/N),c=i%N,cls=['cell'];
+    if(c===N-1)cls.push('lastc');else if(reg[i+1]!==reg[i])cls.push('er');
+    if(r===N-1)cls.push('lastr');else if(reg[i+N]!==reg[i])cls.push('eb');
+    if(given[i])cls.push('given');if(i===sel)cls.push('sel');
+    if(bad[i])cls.push('clash');if(wrong.has(i))cls.push('wrong');
+    if(val[i])cls.push('v'+val[i]);
+    const name=val[i]?piece(val[i]):'empty';
+    h+=`<button class="${cls.join(' ')}" data-i="${i}" aria-label="Row ${r+1}, column ${c+1}: ${name}${given[i]?', fixed':''}"><span>${val[i]?piece(val[i]):''}</span></button>`;
+  }
+  b.innerHTML=h;
+  let p='';
+  for(let x=1;x<=g.k;x++)p+=`<button data-x="${x}" aria-label="Place ${piece(x)}">${piece(x)}</button>`;
+  p+='<button data-x="0" aria-label="Clear the square">⌫</button>';
+  $('pal').innerHTML=p;
+  const empty=val.filter(x=>!x).length,done=empty===0&&!bad.includes(true);
+  $('status').textContent=done?'Purr-fect! Every mat is happy. Tap New puzzle for another.':
+    wrong.size?`${wrong.size} ${wrong.size===1?'square does':'squares do'} not match. They are striped.`:
+    empty?`${empty} ${empty===1?'square':'squares'} to go`:'Full board, but someone is squabbling.';
+  document.querySelectorAll('[data-level]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.level===g.level));
+  document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===mode));
+  $('tally').textContent=solved?`Puzzles solved on this phone: ${solved}.`:'';
+  return done;
+}
+function place(i,x){
+  if(i<0||g.given[i])return;
+  g.val[i]=x;wrong.clear();
+  const done=draw();
+  if(done&&!g.won){g.won=true;solved++;draw()}
+  save();
+}
+function fresh(level){$('status').textContent='Laying out the mats…';
+  setTimeout(()=>{g=makePuzzle(level);sel=-1;wrong.clear();draw();save()},20)}
+
+$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;
+  const i=+c.dataset.i;sel=g.given[i]?-1:i;draw()});
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(sel,+b.dataset.x)});
+document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>fresh(b.dataset.level)));
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;draw();save()}));
+$('new').addEventListener('click',()=>fresh(g.level));
+$('restart').addEventListener('click',()=>{g.val=g.val.map((x,i)=>g.given[i]?x:0);wrong.clear();draw();save()});
+$('check').addEventListener('click',()=>{wrong=new Set();g.val.forEach((x,i)=>{if(x&&x!==g.sol[i])wrong.add(i)});
+  draw();if(!wrong.size&&g.val.includes(0))$('status').textContent='All good so far. Keep going!'});
+$('hint').addEventListener('click',()=>{
+  let pool=[];g.val.forEach((x,i)=>{if(x!==g.sol[i])pool.push(i)});
+  if(!pool.length)return;
+  const i=pool.includes(sel)?sel:pool[Math.floor(Math.random()*pool.length)];
+  sel=i;place(i,g.sol[i])});
+addEventListener('keydown',e=>{if(sel<0)return;const N=g.N;
+  if(/^[1-9]$/.test(e.key)&&+e.key<=g.k)place(sel,+e.key);
+  else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')place(sel,0);
+  else{const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-N,ArrowDown:N}[e.key];if(!d)return;
+    const n=sel+d;if(n<0||n>=N*N||(Math.abs(d)===1&&Math.floor(n/N)!==Math.floor(sel/N)))return;
+    e.preventDefault();sel=n;draw()}});
+
+function start(data){
+  let s=data&&data.g?data:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  if(s&&s.g&&s.g.reg&&LEVELS[s.g.level]){g=s.g;mode=s.mode||'animals';solved=s.solved||0}
+  else g=makePuzzle('kitten');
+  draw();
+}
+window.claude?.hot?.snapshot?.(()=>({g,mode,solved}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
